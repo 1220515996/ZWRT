@@ -7,6 +7,25 @@
 XMAC0 初始化。测试保持禁光，未验证光输出、ONU 注册或子光猫上网。本文没有修改
 默认镜像，也没有验证其他 VID、G7615A、V2 或 AV5 的接线。
 
+## 可选驱动与接入方法
+
+[驱动包](../../package/kernel/g7615-fttr/Makefile)把上述原型的硬件探测部分改为独立的
+SPI 和 I2C 客户端。原型使用直接 GPIO 访问，新代码使用 GPIO 描述符。以下版本
+已做模块编译和离线检查，尚未在样机上运行。
+
+1. 在 ZTE ZX279133 子目标选择 `CONFIG_PACKAGE_kmod-g7615-fttr=m`，执行
+   `make package/kernel/g7615-fttr/compile V=s`。包内没有自动启动脚本。
+2. 仅在确认接线和供电复用的 VID 105 专用 RAM 测试树中，参考
+   [ct105.dtsi](../../package/kernel/g7615-fttr/examples/ct105.dtsi) 增加两个子节点。
+   不要同时在 SSP0 CS0 绑定 spidev。共享 DTS 没有引用此示例。先配置独立恢复手段，
+   保持光口安全封闭。原型的定时回退不在此包内。
+3. `g7615-fpga` 默认只读。未配置的 FPGA 可能探测失败。仅显式选择模块参数
+   `load=1` 才会请求本地 `zte/g7615/pg2l100h-zg.bin`。仅接受样机
+   `fpga_firmware_zg.bin` 的长度和 SHA-256，核对通过后才申请配置 GPIO。
+   配置后检查 TX 禁用位与就绪状态。此检查不能保证加载期间的光学安全。
+4. `g7615-ux3326` 只读 0x2e 至 0x35，在内核日志中给出四个未经校准的原始值。
+   这一步不写校准、不控制发光。以下原型中的校准、NPU 映射和 ONU 服务均未打包。
+
 ## 板级差异与上行保护
 
 [现有 DTS](../../target/linux/zte/files/arch/arm64/boot/dts/zte/zx279132-zte-g7615.dts)

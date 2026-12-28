@@ -8,6 +8,31 @@ read UX3326 diagnostics and initialized XMAC0 with optical TX inhibited.
 Optical output, ONU registration and subscriber traffic remain unverified.
 The default image is unchanged. Other VIDs, G7615A, V2 and AV5 were not tested.
 
+## Optional drivers and integration
+
+The [package](../../package/kernel/g7615-fttr/Makefile) splits the prototype's
+hardware probes into SPI and I2C clients. The new loader uses GPIO descriptors
+in place of the prototype's direct register access. These modules have been
+compiled and checked offline but have not run on the board.
+
+1. On the ZTE ZX279133 subtarget select `CONFIG_PACKAGE_kmod-g7615-fttr=m`
+   and run `make package/kernel/g7615-fttr/compile V=s`. No startup script is
+   installed.
+2. Use [ct105.dtsi](../../package/kernel/g7615-fttr/examples/ct105.dtsi)
+   only in a dedicated RAM test tree after verifying wiring and power mux
+   ownership. Leave spidev off SSP0 CS0. No shared DTS includes the example.
+   Arrange independent recovery and keep the optical port safely enclosed.
+   The prototype's rollback timer is outside this package.
+3. `g7615-fpga` defaults to status reads. An unconfigured FPGA may fail probe.
+   Only the explicit module parameter `load=1` requests the local firmware
+   `zte/g7615/pg2l100h-zg.bin`. The driver checks the length and SHA-256 of
+   the tested `fpga_firmware_zg.bin` before requesting configuration GPIOs.
+   Post-load TX inhibit and readiness checks cannot guarantee optical safety
+   during configuration.
+4. `g7615-ux3326` reads 0x2e through 0x35 and logs four uncalibrated raw
+   values. It performs no calibration or TX control. The calibration, NPU
+   mapping and ONU service described below belong to the separate prototype.
+
 ## Board wiring and upstream coexistence
 
 The [current DTS](../../target/linux/zte/files/arch/arm64/boot/dts/zte/zx279132-zte-g7615.dts)
